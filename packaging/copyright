@@ -1,0 +1,83 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: drl-cz
+Source: https://github.com/T0-M/drl-cz
+Comment:
+ drl-cz is an unofficial port of DRL to the M5Stack CardputerZero. It has two
+ parts: the front end (/usr/bin/drl-cz, MIT) and DRL itself
+ (/usr/lib/drl-cz/drl and /usr/share/drl-cz, GPL-2), built from ChaosForge's
+ source with two small patches to the FPC Valkyrie engine.
+ .
+ Corresponding source for the DRL binary: the exact upstream commits, the
+ patches and the build script are in https://github.com/T0-M/drl-cz
+ (packaging/build-drl.sh, patches/). A complete source archive for each
+ release is published alongside it; on request the maintainer will provide
+ it for at least three years from the release.
+ .
+ This package is not affiliated with or endorsed by ChaosForge.
+
+Files: *
+Copyright: 2026 T0-M
+License: MIT
+
+Files: third_party/libvterm/*
+Copyright: 2008 Paul Evans <leonerd@leonerd.org.uk>
+License: MIT
+
+Files: src/fonts.h
+Copyright: none (X11 misc-fixed fonts 4x6, 5x8, 6x10, 8x13)
+License: public-domain
+
+Files: usr/lib/drl-cz/drl usr/share/drl-cz/*
+Copyright: 2002-2026 Kornel Kisielewicz, ChaosForge and contributors
+License: GPL-2
+Comment: From https://github.com/ChaosForge/doomrl, tag 0_10_9a. See
+ /usr/share/doc/drl-cz/LICENSE.drl.
+
+Files: usr/lib/drl-cz/drl (FPC Valkyrie engine, linked in)
+Copyright: 2016 ChaosForge
+License: MIT
+Comment: From https://github.com/ChaosForge/fpcvalkyrie, tag 0_10_9, with
+ patches/fpcvalkyrie-*.patch. See /usr/share/doc/drl-cz/LICENSE.fpcvalkyrie.
+
+Files: usr/lib/drl-cz/drl (Lua 5.1, statically linked)
+Copyright: 1994-2012 Lua.org, PUC-Rio
+License: MIT
+
+Files: usr/lib/drl-cz/drl (Free Pascal run-time library, linked in)
+Copyright: Free Pascal development team
+License: LGPL-2+ with the FPC static linking exception
+
+License: GPL-2
+ This program is free software; you can redistribute it and/or modify it
+ under the terms of the GNU General Public License version 2 as published by
+ the Free Software Foundation.
+ .
+ On Debian systems the full text is in /usr/share/common-licenses/GPL-2.
+
+License: MIT
+ Permission is hereby granted, free of charge, to any person obtaining a copy
+ of this software and associated documentation files (the "Software"), to deal
+ in the Software without restriction, including without limitation the rights
+ to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ copies of the Software, and to permit persons to whom the Software is
+ furnished to do so, subject to the following conditions:
+ .
+ The above copyright notice and this permission notice shall be included in
+ all copies or substantial portions of the Software.
+ .
+ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+ THE SOFTWARE.
+
+License: public-domain
+ The X11 "misc-fixed" bitmap fonts are in the public domain.
+
+License: LGPL-2+ with the FPC static linking exception
+ The Free Pascal run-time library is under the GNU Library General Public
+ License version 2 or later, with an exception that allows linking it
+ statically into programs under any license. On Debian systems the LGPL text
+ is in /usr/share/common-licenses/LGPL-2.
