@@ -1,0 +1,49 @@
+{
+  "package_name": "drl-cz",
+  "version": "1.1.0",
+  "app_name": "DRL",
+  "bin_name": "drl-cz",
+  "description": "DRL, the open-source roguelike, for the CardputerZero (unofficial port)",
+  "store": {
+    "summary": "Fast, brutal sci-fi roguelike with zoomable map views, offline",
+    "description": "Play DRL, ChaosForge's open-source coffee-break roguelike, on the CardputerZero. Fight your way down through an overrun moon base and the hell beneath it with shotguns, rocket launchers and chainsaws, picking traits as you level up. This unofficial port runs DRL's console version in a true 80x25 terminal. Holding Tab switches between Fit, Medium, Large and Extra large views, which enlarge the map around you with the messages above and your status below; menus are shown on their own, word-wrapped. Arrows move, pressing two arrows together moves diagonally, and holding Esc opens a pause menu with a keys and help screen, zoom, and save and exit. DRL is GPL-2.0 and is built from ChaosForge's source; this app is not affiliated with ChaosForge.",
+    "categories": [
+      "Games"
+    ],
+    "screenshots": [
+      "screenshots/menu.png",
+      "screenshots/fit.png",
+      "screenshots/medium.png",
+      "screenshots/large.png",
+      "screenshots/xl.png",
+      "screenshots/inventory.png"
+    ],
+    "icon": "assets/icon-256.png",
+    "license": "GPL-2.0-only",
+    "source_repo": "https://github.com/T0-M/drl-cz",
+    "author": {
+      "github": "T0-M",
+      "display_name": "T0-M"
+    },
+    "share_code": "DRLC",
+    "permissions": {
+      "camera": false,
+      "microphone": false,
+      "imu": false,
+      "network": false,
+      "additional_hardware": false,
+      "background_service": false,
+      "external_display": false
+    },
+    "locales": {
+      "zh-CN": {
+        "title": "DRL",
+        "summary": "快节奏的科幻 Roguelike 游戏，可缩放地图视图，完全离线"
+      },
+      "ja": {
+        "title": "DRL",
+        "summary": "スピーディーで手ごわい SF ローグライク。ズーム可能なマップ表示、完全オフライン"
+      }
+    }
+  }
+}
