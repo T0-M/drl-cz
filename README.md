@@ -15,6 +15,8 @@ It builds DRL 0.10.9 from [ChaosForge's source](https://github.com/ChaosForge/do
 
 **Hold Tab** (about half a second) to cycle through the views. A quick tap of Tab is still DRL's "next target", and Fn+Tab also zooms. Full-screen menus and pop-ups, such as the inventory, traits, help and DRL's Esc menu, are shown on their own in the current zoom font: frames are dropped, side-by-side panels are stacked and long lines are word-wrapped. If a screen is still too tall it follows DRL's highlighted choice, and **Fn+K / Fn+L** scroll it.
 
+DRL's welcome text, the credits and the story text between levels are always shown in a large reading view, at least the Large font even in Fit. DRL's lines are joined into paragraphs again and re-wrapped to the screen, and **the arrows scroll** them (left/right or Fn+K / Fn+L by a page). Story text follows the typing until you scroll. Enter and Esc still go to DRL.
+
 ## Screenshots
 
 Real frames from the app at the device's 320×170 resolution, shown at 2×.
@@ -65,7 +67,7 @@ Mods: drop a module `.wad` into `~/.local/share/drl-cz/modules/`.
 Install DRL from the CardputerZero App Store. To install the `.deb` yourself use apt, so that it checks the (already installed) dependencies:
 
 ```sh
-sudo apt install ./drl-cz_1.0.0_arm64.deb
+sudo apt install ./drl-cz_1.1.0_arm64.deb
 ```
 
 It needs only `libc6` (2.34 or newer) and ncurses (`libncursesw6`, `libtinfo6`), which every Debian 12 and 13 system has. Nothing is downloaded at install time.

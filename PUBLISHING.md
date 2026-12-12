@@ -15,7 +15,7 @@ These steps follow M5Stack's [CardputerZero-AppBuilder](https://github.com/m5sta
 
 | Requirement | Where | Status |
 |---|---|---|
-| arm64 `.deb` with a `.desktop` file | `make deb` → `build/drl-cz_1.0.0_arm64.deb` | done |
+| arm64 `.deb` with a `.desktop` file | `make deb` → `build/drl-cz_1.1.0_arm64.deb` | done |
 | No root services, no install-time downloads | none shipped; dependencies are `libc6`, `libncursesw6`, `libtinfo6` | done |
 | Real `Maintainer` | `packaging/build-deb.sh` (`MAINTAINER=` to override) | done, set to your GitHub noreply address |
 | `store.summary` ≤ 80 chars | 62 chars | done |
@@ -46,8 +46,8 @@ Unlike crawl-cz, this package **bundles** a GPL program: DRL is not in Debian, s
 
 1. **Test on the device.**
    ```sh
-   scp build/drl-cz_1.0.0_arm64.deb pi@<device-ip>:/tmp/
-   ssh pi@<device-ip> "sudo apt install -y /tmp/drl-cz_1.0.0_arm64.deb"
+   scp build/drl-cz_1.1.0_arm64.deb pi@<device-ip>:/tmp/
+   ssh pi@<device-ip> "sudo apt install -y /tmp/drl-cz_1.1.0_arm64.deb"
    ```
    DRL then shows up in the launcher. Check the arrows, a diagonal (two arrows together), Tab targeting, hold Tab zoom, an inventory screen at Extra large, hold Esc → Save and exit, and *Continue game* afterwards.
 2. **Record a short video** of it running on the device for the first-release PR.
@@ -58,7 +58,7 @@ Unlike crawl-cz, this package **bundles** a GPL program: DRL is not in Debian, s
    ```
 4. **Publish** from this repo's root:
    ```sh
-   ~/CardputerZero-AppBuilder/czdev publish --deb build/drl-cz_1.0.0_arm64.deb
+   ~/CardputerZero-AppBuilder/czdev publish --deb build/drl-cz_1.1.0_arm64.deb
    ```
 5. **Post the video** as a comment on the PR it opens. After a maintainer merges it, users can find the app by searching or with share code `DRLC`.
 

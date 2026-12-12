@@ -1,5 +1,5 @@
 # drl-cz: build on the device (Debian arm64) or any aarch64 Debian/Ubuntu.
-VERSION ?= 1.0.0
+VERSION ?= 1.1.0
 CC      ?= gcc
 CFLAGS  ?= -O2
 VT      := third_party/libvterm

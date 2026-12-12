@@ -540,6 +540,12 @@ static int row_has(int r, const char *s)
     return 0;
 }
 
+static int screen_has(const char *t)
+{
+    for (int r = 0; r < TERM_ROWS; r++) if (row_has(r, t)) return 1;
+    return 0;
+}
+
 /* The game screen has "Health:" on row 23 and the weapon slot "W:" next to it. */
 static int detect_game(void)
 {
@@ -715,8 +721,9 @@ static int text_blank_row(int r, int c0, int c1)
     return 1;
 }
 
-/* Like panel_row, for text zoom: frame characters count as spaces and
- * leading spaces up to `indent` are skipped. */
+/* Like panel_row, for text zoom: frame characters at the ends are dropped
+ * (inner ones are drawn blank). A line that starts with a frame also loses
+ * the spaces after it; other indentation is kept. */
 static int text_row(int r, int c0, int c1, int width, pline_t *out, int max)
 {
     int k = panel_row(r, c0, c1, width, 0, out, max);
@@ -724,7 +731,8 @@ static int text_row(int r, int c0, int c1, int width, pline_t *out, int max)
         /* drop frame cells at the ends, keep inner ones (drawn blank) */
         while (out[i].n > 0 && is_frame(cell_ch(r, out[i].col[out[i].n - 1]))) out[i].n--;
         int s = 0;
-        while (s < out[i].n && (is_frame(cell_ch(r, out[i].col[s])) || cell_ch(r, out[i].col[s]) == ' ')) s++;
+        if (out[i].n > 0 && is_frame(cell_ch(r, out[i].col[0])))
+            while (s < out[i].n && (is_frame(cell_ch(r, out[i].col[s])) || cell_ch(r, out[i].col[s]) == ' ')) s++;
         if (s && i == 0) {
             memmove(out[i].col, out[i].col + s, sizeof(short) * (size_t)(out[i].n - s));
             out[i].n = (short)(out[i].n - s);
@@ -761,17 +769,37 @@ static int is_selected_row(int r, int c0, int c1)
  * are stacked, blank-line runs shrink to one and long lines wrap. If it is
  * still too tall, it follows DRL's highlighted choice, and Fn+K / Fn+L
  * scroll it. */
+static view_t g_text_view;            /* zoom used by render_text_region */
+static int g_win_follow_end;           /* keep the newest line in view (typed story text) */
+static int g_win_user_scrolled;
+
+/* First column with text in rows r0..r1-1, columns c0..c1-1 (frames don't count). */
+static int text_indent(int r0, int r1, int c0, int c1)
+{
+    int best = c1;
+    for (int r = r0; r < r1; r++)
+        for (int c = c0; c < best; c++) {
+            uint32_t ch = cell_ch(r, c);
+            if (ch != ' ' && !is_frame(ch)) { best = c; break; }
+        }
+    return best < c1 ? best : c0;
+}
+
 static void render_text_region(int R0, int R1, int C0, int C1)
 {
-    const font_t *f = view_font(g_view);
-    int cw = f->w, chh = view_cell_h(g_view);
+    const font_t *f = view_font(g_text_view);
+    int cw = f->w, chh = view_cell_h(g_text_view);
     const int ox = 2;
     int cols = (SCREEN_W - ox - 3) / cw, rows_avail = SCREEN_H / chh;
     static pline_t lines[TERM_ROWS * 8];
     int nl = 0, cursor_line = -1, nsel = 0;
+    /* a new screen (its first line changed) starts at the top */
     uint32_t sig = 2166136261u;
-    for (int r = R0; r < R0 + 3 && r < R1; r++)
+    for (int r = R0; r < R1; r++) {
+        if (text_blank_row(r, C0, C1)) continue;
         for (int c = C0; c < C1; c++) sig = (sig ^ cell_ch(r, c)) * 16777619u;
+        break;
+    }
 
     /* a vertical divider splits the window into two panels */
     int div = -1;
@@ -805,7 +833,10 @@ static void render_text_region(int R0, int R1, int C0, int C1)
                 prev_blank = 1;
                 continue;
             }
-            int got = text_row(r, parts[p].c0, parts[p].c1, cols, lines + nl, 4);
+            int ind = text_indent(parts[p].r0, parts[p].r1, parts[p].c0, parts[p].c1);
+            int got = text_row(r, ind, parts[p].c1, cols, lines + nl, 4);
+            if (!got && !text_blank_row(r, parts[p].c0, ind))   /* a frame-led row left of the indent */
+                got = text_row(r, parts[p].c0, parts[p].c1, cols, lines + nl, 4);
             if (!got) continue;
             if (g_cursor_visible && g_cursor.row == r) cursor_line = nl + got - 1;
             if (p == (np > 1 && div >= 0 && first_split > R0 ? 1 : 0) && r > R0 && r < R1 - 1 &&
@@ -818,13 +849,14 @@ static void render_text_region(int R0, int R1, int C0, int C1)
     }
     if (nsel > 1 && !(g_cursor_visible)) cursor_line = -1;   /* not a single highlighted choice */
     while (nl > 0 && lines[nl - 1].n == 0) nl--;
-    if (sig != g_win_sig) { g_win_sig = sig; g_win_scroll = 0; }
+    if (sig != g_win_sig) { g_win_sig = sig; g_win_scroll = 0; g_win_user_scrolled = 0; }
     g_win_page = rows_avail > 2 ? rows_avail - 1 : 1;
     g_win_max_scroll = nl > rows_avail ? nl - rows_avail : 0;
     if (cursor_line >= 0) {
         if (cursor_line < g_win_scroll) g_win_scroll = cursor_line;
         if (cursor_line >= g_win_scroll + rows_avail) g_win_scroll = cursor_line - rows_avail + 1;
     }
+    if (g_win_follow_end && !g_win_user_scrolled) g_win_scroll = g_win_max_scroll;
     if (g_win_scroll > g_win_max_scroll) g_win_scroll = g_win_max_scroll;
     if (g_win_scroll < 0) g_win_scroll = 0;
     g_win_shown = 1;
@@ -865,12 +897,173 @@ static int find_popup(int *R0, int *R1, int *C0, int *C1)
     return 0;
 }
 
+/* ---------- reading view (intro, credits, story text) ----------
+ * Lines DRL wrapped for 80 columns are joined into paragraphs again and
+ * re-wrapped to the zoom width. Rows that aren't prose (the ASCII logo)
+ * keep their layout. */
+#define RL_MAX 96
+typedef struct { short n; short row[RL_MAX], col[RL_MAX]; } rline_t;   /* row -1: a blank cell */
+
+static int is_prose_row(int r, int c0, int c1)
+{
+    int lower = 0;
+    for (int c = c0; c < c1; c++) {
+        uint32_t ch = cell_ch(r, c);
+        if (ch == '#' && c + 1 < c1 && cell_ch(r, c + 1) == '#') return 0;
+        if (ch >= 'a' && ch <= 'z') lower = 1;
+    }
+    return lower;
+}
+
+static int row_span(int r, int c0, int c1, int *first, int *last)
+{
+    *first = -1;
+    for (int c = c0; c < c1; c++) if (cell_ch(r, c) != ' ') { if (*first < 0) *first = c; *last = c; }
+    return *first >= 0;
+}
+
+/* Word-wrap a run of cells into lines of at most width cells. */
+static int wrap_cells(const short *rows, const short *cols, int n, int width, rline_t *out, int max)
+{
+    int k = 0, pos = 0;
+    while (pos < n && k < max) {
+        int len = n - pos;
+        if (len > width) {
+            len = width;
+            for (int j = width; j > width / 3; j--)
+                if (rows[pos + j] < 0 || cell_ch(rows[pos + j], cols[pos + j]) == ' ') { len = j; break; }
+        }
+        out[k].n = (short)len;
+        memcpy(out[k].row, rows + pos, sizeof(short) * (size_t)len);
+        memcpy(out[k].col, cols + pos, sizeof(short) * (size_t)len);
+        k++;
+        pos += len;
+        while (pos < n && (rows[pos] < 0 || cell_ch(rows[pos], cols[pos]) == ' ')) pos++;
+    }
+    return k;
+}
+
+static void render_reading(int R0, int R1, int C0, int C1)
+{
+    const font_t *f = view_font(g_text_view);
+    int cw = f->w, chh = view_cell_h(g_text_view);
+    const int ox = 2;
+    int width = (SCREEN_W - ox - 3) / cw, rows_avail = SCREEN_H / chh;
+    if (width > RL_MAX) width = RL_MAX;
+    static rline_t lines[TERM_ROWS * 6];
+    static short prow[TERM_ROWS * TERM_COLS], pcol[TERM_ROWS * TERM_COLS];
+    const int maxl = TERM_ROWS * 6;
+    int nl = 0, pn = 0, pstart = -1, prev_blank = 1;
+    int ind = text_indent(R0, R1, C0, C1);
+    uint32_t sig = 2166136261u;
+    int sig_done = 0, margin = 0, prev_last = -1;
+    for (int r = R0; r < R1; r++) {             /* the right edge DRL wrapped at */
+        int a, b;
+        if (row_span(r, ind, C1, &a, &b) && is_prose_row(r, ind, C1) && b + 1 > margin) margin = b + 1;
+    }
+#define FLUSH() do { if (pn) nl += wrap_cells(prow, pcol, pn, width, lines + nl, maxl - nl); pn = 0; pstart = -1; } while (0)
+    for (int r = R0; r < R1 && nl < maxl - 4; r++) {
+        int a, b;
+        if (!row_span(r, ind, C1, &a, &b)) {
+            FLUSH();
+            if (!prev_blank) lines[nl++] = (rline_t){.n = 0};
+            prev_blank = 1;
+            continue;
+        }
+        if (!sig_done) { for (int c = a; c <= b; c++) sig = (sig ^ cell_ch(r, c)) * 16777619u; sig_done = 1; }
+        prev_blank = 0;
+        if (!is_prose_row(r, ind, C1)) {             /* keep as it is */
+            FLUSH();
+            pn = 0;
+            for (int c = ind; c <= b; c++) { prow[pn] = (short)r; pcol[pn++] = (short)c; }
+            nl += wrap_cells(prow, pcol, pn > width ? width : pn, width, lines + nl, maxl - nl);
+            pn = 0;
+            continue;
+        }
+        /* A row continues the paragraph if it starts at the same column and
+         * its first word wouldn't have fitted on the row before (so DRL
+         * wrapped it there), and isn't a list item. */
+        int wl = 0;
+        while (a + wl <= b && cell_ch(r, a + wl) != ' ') wl++;
+        uint32_t c0ch = cell_ch(r, a);
+        int cont = pn && a == pstart && prev_last + 1 + wl >= margin - 1 && c0ch != '*' && c0ch != '-';
+        prev_last = b;
+        if (cont) {
+            prow[pn] = -1; pcol[pn++] = 0;
+        } else {
+            FLUSH();
+            pstart = a;
+            for (int c = ind; c < a && c - ind < 8; c++) { prow[pn] = -1; pcol[pn++] = 0; }
+        }
+        for (int c = a; c <= b; c++) { prow[pn] = (short)r; pcol[pn++] = (short)c; }
+    }
+    FLUSH();
+#undef FLUSH
+    while (nl > 0 && lines[nl - 1].n == 0) nl--;
+    if (sig != g_win_sig) { g_win_sig = sig; g_win_scroll = 0; g_win_user_scrolled = 0; }
+    g_win_page = rows_avail > 2 ? rows_avail - 1 : 1;
+    g_win_max_scroll = nl > rows_avail ? nl - rows_avail : 0;
+    if (g_win_follow_end && !g_win_user_scrolled) g_win_scroll = g_win_max_scroll;
+    if (g_win_scroll > g_win_max_scroll) g_win_scroll = g_win_max_scroll;
+    if (g_win_scroll < 0) g_win_scroll = 0;
+    g_win_shown = 1;
+    int shown = nl - g_win_scroll < rows_avail ? nl - g_win_scroll : rows_avail;
+    int y = g_win_max_scroll ? 0 : (SCREEN_H - shown * chh) / 2;
+    for (int i = 0; i < shown; i++, y += chh) {
+        const rline_t *L = &lines[g_win_scroll + i];
+        for (int j = 0; j < L->n; j++) {
+            int px = ox + j * cw;
+            if (L->row[j] < 0) fb_rect(&g_fb, px, y, cw, chh, C_BG);
+            else render_term_cell(f, cw, chh, px, y, L->row[j], L->col[j]);
+        }
+    }
+    if (g_win_max_scroll) {
+        int bh = SCREEN_H * rows_avail / nl;
+        if (bh < 6) bh = 6;
+        int by = (SCREEN_H - bh) * g_win_scroll / g_win_max_scroll;
+        fb_rect(&g_fb, SCREEN_W - 2, 0, 2, SCREEN_H, 0x202020);
+        fb_rect(&g_fb, SCREEN_W - 2, by, 2, bh, C_ACCENT);
+    }
+}
+
+/* DRL's first-run welcome, the credits ("Press <Enter> to continue") and
+ * the story text between levels (a typed-out block at rows 4..18 with
+ * nothing else on screen). These are read, not played, so they are always
+ * shown large and word-wrapped, and the arrows scroll them. */
+enum { INTRO_NONE, INTRO_PAGE, INTRO_STORY };
+static int g_intro_shown;
+
+static int intro_kind(void)
+{
+    if (screen_has("Press <Enter> to continue")) return INTRO_PAGE;
+    for (int r = 0; r < TERM_ROWS; r++) {
+        int top_or_bottom = r < 4 || r > 18;
+        for (int c = 0; c < TERM_COLS; c++) {
+            uint32_t ch = cell_ch(r, c);
+            if (ch == ' ') continue;
+            if (top_or_bottom || c < 9 || c > 71) return INTRO_NONE;
+        }
+    }
+    return text_blank_row(4, 0, TERM_COLS) && text_blank_row(5, 0, TERM_COLS) ? INTRO_NONE : INTRO_STORY;
+}
+
 static void render_term(void)
 {
     const font_t *f = view_font(g_view);
     int cw = f->w;
     fb_clear(&g_fb, C_BG);
     g_win_shown = 0;
+    g_intro_shown = 0;
+    g_text_view = g_view;
+    g_win_follow_end = 0;
+    int intro = detect_game() ? INTRO_NONE : intro_kind();
+    if (intro) {
+        g_text_view = g_view < V_LARGE ? V_LARGE : g_view;
+        g_win_follow_end = intro == INTRO_STORY;
+        g_intro_shown = 1;
+        render_reading(0, TERM_ROWS, 0, TERM_COLS);
+        return;
+    }
     if (g_view == V_FIT) {
         /* 25 rows in 170 px: rows are 6 or 7 px tall */
         for (int r = 0; r < TERM_ROWS; r++) {
@@ -977,6 +1170,7 @@ static const char *help_lines[] = {
     "Fn+Tab       zoom as well",
     "Esc (tap)    DRL's menu, cancel, close screens",
     "Fn+K / Fn+L  scroll a zoomed screen that's too tall",
+    "Arrows       scroll the intro and story text",
     "Sym + key    the symbol printed on the key",
     "#SAVING",
     "Pause menu > Save and exit saves and quits.",
@@ -1106,12 +1300,6 @@ static void render(void)
 enum { SX_IDLE, SX_BACK, SX_MENU, SX_SAVING, SX_EXITING };
 static int g_sx = SX_IDLE, g_sx_tries;
 static long g_sx_next, g_sx_deadline;
-
-static int screen_has(const char *t)
-{
-    for (int r = 0; r < TERM_ROWS; r++) if (row_has(r, t)) return 1;
-    return 0;
-}
 
 static int at_main_menu(void) { return screen_has("Challenge game") && screen_has("Show highscores"); }
 
@@ -1331,6 +1519,16 @@ static void handle_key(const key_event_t *k)
             break;
         }
         if (k->type == K_ESC) break;                /* sent on release, unless held */
+        if (g_intro_shown && (is_arrow(k) || k->type == K_PGUP || k->type == K_PGDN)) {
+            if (!k->pressed) break;
+            int d = k->type == K_UP ? -1 : k->type == K_DOWN ? 1 :
+                    (k->type == K_LEFT || k->type == K_PGUP) ? -g_win_page : g_win_page;
+            g_win_scroll += d;
+            if (g_win_scroll > g_win_max_scroll) g_win_scroll = g_win_max_scroll;
+            if (g_win_scroll < 0) g_win_scroll = 0;
+            g_win_user_scrolled = 1;
+            break;
+        }
         if (is_arrow(k)) { arrow_event(k); break; }
         if (g_win_shown && g_win_max_scroll && (k->type == K_PGUP || k->type == K_PGDN) &&
             ((k->type == K_PGUP && g_win_scroll > 0) || (k->type == K_PGDN && g_win_scroll < g_win_max_scroll))) {
