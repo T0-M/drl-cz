@@ -655,17 +655,27 @@ static int draw_status(const font_t *f, int cw, int chh, int y, int width, int s
     return n * chh;
 }
 
-/* Draw `cols` x `rows` cells of the map, centred on the player (the
- * cursor sits on the @, or on the target while aiming). */
+/* Draw `cols` x `rows` cells of the map, centred on the player: the @ on
+ * the map. DRL also parks its cursor on the current target, so the cursor
+ * is not used. If there are several @, the one nearest the last focus wins;
+ * if there is none (e.g. hidden by an effect), the view stays put. */
 static int g_focus_r = MAP_R0 + MAP_ROWS / 2, g_focus_c = MAP_C0 + MAP_COLS / 2;
+
+static void find_player(void)
+{
+    int best = -1, br = 0, bc = 0;
+    for (int r = MAP_R0; r < MAP_R0 + MAP_ROWS; r++)
+        for (int c = MAP_C0; c < MAP_C0 + MAP_COLS; c++)
+            if (cell_ch(r, c) == '@') {
+                int d = abs(r - g_focus_r) + abs(c - g_focus_c);
+                if (best < 0 || d < best) { best = d; br = r; bc = c; }
+            }
+    if (best >= 0) { g_focus_r = br; g_focus_c = bc; }
+}
 
 static void draw_map_window(const font_t *f, int cw, int chh, int x0, int y0, int cols, int rows)
 {
-    if (g_cursor_visible && g_cursor.row >= MAP_R0 && g_cursor.row < MAP_R0 + MAP_ROWS &&
-        g_cursor.col >= MAP_C0 && g_cursor.col < MAP_C0 + MAP_COLS) {
-        g_focus_r = g_cursor.row;
-        g_focus_c = g_cursor.col;
-    }
+    find_player();
     if (cols > MAP_COLS) cols = MAP_COLS;
     if (rows > MAP_ROWS) rows = MAP_ROWS;
     int r0 = g_focus_r - rows / 2, c0 = g_focus_c - cols / 2;

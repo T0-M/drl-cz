@@ -9,7 +9,7 @@ It builds DRL 0.10.9 from [ChaosForge's source](https://github.com/ChaosForge/do
 | View | Map | Around it |
 |---|---|---|
 | Fit | 4×6 px, the whole 80×25 screen | everything as DRL draws it |
-| Medium | 5×8 px, 64×17 squares around you | 2 message lines above, status below, in 4×6 text |
+| Medium | 5×8 px, 64×17 squares centred on you | 2 message lines above, status below, in 4×6 text |
 | Large | 6×10 px, 53×13 squares | messages and status in 5×8 text |
 | Extra large | 8×13 px, 40×10 squares | messages in 6×10 text, status in 5×8 |
 
@@ -67,7 +67,7 @@ Mods: drop a module `.wad` into `~/.local/share/drl-cz/modules/`.
 Install DRL from the CardputerZero App Store. To install the `.deb` yourself use apt, so that it checks the (already installed) dependencies:
 
 ```sh
-sudo apt install ./drl-cz_1.1.0_arm64.deb
+sudo apt install ./drl-cz_1.1.1_arm64.deb
 ```
 
 It needs only `libc6` (2.34 or newer) and ncurses (`libncursesw6`, `libtinfo6`), which every Debian 12 and 13 system has. Nothing is downloaded at install time.
