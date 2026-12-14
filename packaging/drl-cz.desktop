@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=DRL
+Comment=DRL, the open-source roguelike, on the CardputerZero (unofficial port)
+Exec=/usr/bin/drl-cz
+Icon=share/images/drl-cz.png
+Terminal=false
+Categories=Game;
+StartupNotify=false

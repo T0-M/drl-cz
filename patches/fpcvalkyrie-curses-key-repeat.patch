@@ -1,0 +1,24 @@
+diff --git a/src/vcursesio.pas b/src/vcursesio.pas
+index 74758e9..1344692 100644
+--- a/src/vcursesio.pas
++++ b/src/vcursesio.pas
+@@ -186,6 +186,7 @@ begin
+   aEvent.Key.ASCII    := #0;
+   aEvent.Key.Code     := CursesToKeyCode( FLastGet );
+   aEvent.Key.Pressed  := True;
++  aEvent.Key.Repeated := False;
+   aEvent.Key.ModState := [];
+ 
+   // Check the control and shift states
+diff --git a/src/vioevent.pas b/src/vioevent.pas
+index d8252e1..be68837 100644
+--- a/src/vioevent.pas
++++ b/src/vioevent.pas
+@@ -561,6 +561,7 @@ begin
+   Result.Key.ASCII    := aKey;
+   Result.Key.Code     := Ord(Unshift( aKey ));
+   Result.Key.Pressed  := True;
++  Result.Key.Repeated := False;
+   if Ord(aKey) in VKEY_SCANSET then
+     Result.Key.ModState := []
+   else

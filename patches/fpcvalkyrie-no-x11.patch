@@ -1,0 +1,26 @@
+diff --git a/libs/vsdl3library.pas b/libs/vsdl3library.pas
+index 8ad7740..8130634 100644
+--- a/libs/vsdl3library.pas
++++ b/libs/vsdl3library.pas
+@@ -14,7 +14,7 @@ uses Classes, SysUtils, vlibrary,
+   {$IFDEF DARWIN}
+      unix;
+   {$ELSE}
+-     unix, x, xlib;
++     unix;
+   {$ENDIF}
+ {$ENDIF}
+ 
+diff --git a/libs/vsdl3mixerlibrary.pas b/libs/vsdl3mixerlibrary.pas
+index 0b56218..1ccdae8 100644
+--- a/libs/vsdl3mixerlibrary.pas
++++ b/libs/vsdl3mixerlibrary.pas
+@@ -14,7 +14,7 @@ uses Classes, SysUtils, vlibrary, vsdl3library,
+   {$IFDEF DARWIN}
+      unix;
+   {$ELSE}
+-     unix, x, xlib;
++     unix;
+   {$ENDIF}
+ {$ENDIF}
+ 
